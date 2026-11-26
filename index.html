@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://formsubmit.co https://challenges.cloudflare.com https://*.workers.dev; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self' data:; form-action 'self' https://formsubmit.co; base-uri 'self'; object-src 'none'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://formsubmit.co https://challenges.cloudflare.com https://*.workers.dev; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self' data:; form-action 'self' https://formsubmit.co; base-uri 'self'; object-src 'none'"/>
 <meta name="referrer" content="strict-origin-when-cross-origin"/>
 <script id="kronos-framebuster">if(window.top!==window.self){document.documentElement.style.display="none";try{window.top.location.href=window.self.location.href}catch(e){}}</script>
 
@@ -9155,7 +9155,7 @@ body.ks-lock{overflow:hidden}
 <p>Sérum facial de textura ligera, pensado para integrarse en una rutina de cuidado cosmético con foco en la hidratación, la luminosidad y la suavidad de la piel.</p>
 <ul class="ks-facts"><li>40 ml</li><li>Exosomas</li><li>Niacinamida 2 %</li><li>Uso AM/PM</li></ul>
 <div class="ks-pricebox" role="group" aria-label="Precio">
-<div class="ks-price-row"><s class="ks-price-old" id="ksPriceOld" hidden></s><span class="ks-price-now" id="ksPriceNow">$60.000</span><span class="ks-off" id="ksPriceOff" hidden></span></div>
+<div class="ks-price-row"><s class="ks-price-old" id="ksPriceOld" hidden></s><span class="ks-price-now" id="ksPriceNow">$54.990</span><span class="ks-off" id="ksPriceOff" hidden></span></div>
 <div class="ks-price-note">Precio por unidad en pesos chilenos (CLP), <b>IVA incluido</b>. No incluye despacho: su costo se informa por separado, antes del pago.</div>
 <div class="ks-price-note" id="ksOfferTerms" hidden></div>
 </div>
@@ -9866,7 +9866,9 @@ setTimeout(()=>{
 <script id="kronos-forms-config">
 /* ACTIVACIÓN DEL BACKEND PROPIO: pega aquí la URL de tu Worker y la clave PÚBLICA (site key) de Turnstile.
    Con ambos campos vacíos la web usa FormSubmit como respaldo. */
-window.KG_CONFIG={workerUrl:"",turnstileSiteKey:""};
+window.KG_CONFIG={workerUrl:"",turnstileSiteKey:"",
+  /* Tienda con pedidos en la hoja + despacho PKT1. Vacío = flujo actual por FormSubmit. */
+  tiendaApiUrl:"",tiendaTurnstileSiteKey:""};
 </script>
 <style id="kronos-forms-css">
 .sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -10226,7 +10228,8 @@ const PRODUCT={id:'serum',name:'Sérum Exosomas',sub:'Exosome Skin Boost Essence
    Ley 19.496 arts. 35-36 y Reglamento de Comercio Electrónico art. 20: toda oferta debe informar sus
    condiciones, su plazo de vigencia y, si limita el stock, la cantidad. El precio "normal" tachado debe
    ser el precio real al que se vendía el producto antes de la oferta (art. 33: publicidad veraz). */
-const PRICE=60000;
+let PRICE=54990;
+let MAXQ=20;
 const OFFER={active:false,type:'percent',value:10,desde:'',hasta:'',stock:null,condiciones:''};
 const clp=n=>'$'+String(Math.max(0,Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 function todayCL(){try{return new Date().toLocaleDateString('en-CA',{timeZone:'America/Santiago'})}catch(e){return new Date().toISOString().slice(0,10)}}
@@ -10245,7 +10248,7 @@ function renderPrices(){
 const KEY='kronos_cart_v1';
 const $=id=>document.getElementById(id);
 let qty=1, cart=load();
-function load(){try{const c=JSON.parse(localStorage.getItem(KEY)||'null');if(c&&c.qty>0)return {qty:Math.min(20,c.qty|0)}}catch(e){}return {qty:0}}
+function load(){try{const c=JSON.parse(localStorage.getItem(KEY)||'null');if(c&&c.qty>0)return {qty:Math.min(MAXQ,c.qty|0)}}catch(e){}return {qty:0}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(cart))}catch(e){}}
 const src=document.querySelector('[data-product="serum"] img');
 const imgSrc=src?src.currentSrc||src.src:'';
@@ -10284,10 +10287,10 @@ function render(){
   box.appendChild(t);
   $('ksSumTxt').textContent=n+' × '+PRODUCT.name+' · Total '+clp(tot)+' (IVA incl.)';
 }
-function setQty(n){cart.qty=Math.max(0,Math.min(20,n));save();render();if(!cart.qty&&drawer.classList.contains('on'))show('cart')}
+function setQty(n){cart.qty=Math.max(0,Math.min(MAXQ,n));save();render();if(!cart.qty&&drawer.classList.contains('on'))show('cart')}
 $('ksItems').addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;if(k==='+')setQty(cart.qty+1);else if(k==='-')setQty(cart.qty-1);else setQty(0)});
 $('ksMinus').onclick=()=>{qty=Math.max(1,qty-1);$('ksQtyOut').textContent=qty};
-$('ksPlus').onclick=()=>{qty=Math.min(20,qty+1);$('ksQtyOut').textContent=qty};
+$('ksPlus').onclick=()=>{qty=Math.min(MAXQ,qty+1);$('ksQtyOut').textContent=qty};
 $('ksAdd').onclick=()=>{setQty(cart.qty+qty);open('cart')};
 document.querySelectorAll('.ks-cart-btn').forEach(b=>b.addEventListener('click',()=>open('cart')));
 $('ksClose').onclick=close;overlay.onclick=close;$('ksDoneClose').onclick=close;
@@ -10309,6 +10312,7 @@ form.addEventListener('submit',async e=>{
   if(form.elements._honey.value){$('ksRef').textContent=KG.refId('KG');$('ksDoneMail').textContent='su correo';show('done');return} /* bot: finge éxito */
   if(!cart.qty){show('cart');return}
   if(!guard.validate())return;
+  if(window.KSApi&&window.KSApi.activo){window.KSApi.enviar(form,err);return}
   const rc=KG.rateCheck();if(!rc.ok){showErrTxt(rc.msg);return}
   const v=(n,o)=>KG.clean(form.elements[n].value,o);
   const data={referencia:KG.refId('KG'),nombre:v('nombre',{max:60}),apellidos:v('apellidos',{max:80}),email:v('email',{max:254}),telefono:v('telefono',{max:25}),direccion:v('direccion',{max:160}),ciudad:v('ciudad',{max:80}),pais:v('pais',{max:80}),comentarios:v('comentarios',{multiline:true,max:1000})||'—'};
@@ -10334,7 +10338,188 @@ form.addEventListener('submit',async e=>{
   }catch(x){KG.showFailure(err,x,subject,body)}
   finally{sending=false;KG.setBusy(btn,false)}
 });
+window.KSTienda={qty:()=>cart.qty,clear:()=>{cart={qty:0};save();render()},show:show,
+  setPrice:p=>{if(p>0){PRICE=p;renderPrices();render()}},
+  setMax:n=>{MAXQ=Math.max(0,n|0);if(cart.qty>MAXQ){cart.qty=MAXQ;save()}qty=Math.max(1,Math.min(qty,MAXQ||1));$('ksQtyOut').textContent=qty;render()},
+  agotado:()=>{const b=$('ksAdd');if(b){b.disabled=true;b.textContent='Agotado'}}};
 renderPrices();render();
+})();
+</script>
+
+<style id="kronos-tienda-api-css">
+/* TIENDA · checkout con despacho PKT1 y pedido en la hoja (solo si KG_CONFIG.tiendaApiUrl está definido) */
+.ks-envio{display:grid;gap:10px;border:1px solid #e4dfd6;background:#f7f5f1;padding:12px 13px}
+.ks-envio-t{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#677486}
+.ks-opts{display:grid;gap:8px}
+.ks-form label.ks-opt-row{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid #c9d2de;padding:10px 12px;cursor:pointer;font-size:14px;letter-spacing:0;text-transform:none;color:#071b3a;margin:0}
+.ks-form .ks-opt-row input{width:auto;margin:3px 0 0}
+.ks-opt-row small{display:block;color:#5a6a80;font-size:12px;margin-top:2px}
+.ks-tot-api{display:grid;gap:4px;font-size:14px;color:#071b3a}
+.ks-tot-api div{display:flex;justify-content:space-between;gap:12px}
+.ks-tot-api .ks-t{font-weight:600;font-size:16px;border-top:1px solid #d9dfe7;padding-top:6px}
+.ks-envio-msg{font-size:12.5px;line-height:1.5;color:#5a6a80}
+.ks-envio-msg.err{color:#b3361b}
+.ks-3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}
+@media(max-width:820px){.ks-3{grid-template-columns:1fr 1fr}.ks-3>div:first-child{grid-column:1/-1}}
+</style>
+<script id="kronos-tienda-api-js">
+/* TIENDA · checkout conectado a la API de pedidos (Apps Script).
+   Se activa solo si KG_CONFIG.tiendaApiUrl y KG_CONFIG.tiendaTurnstileSiteKey están definidos.
+   La API recalcula precio, stock y despacho: el navegador nunca decide el importe. */
+(function(){
+'use strict';
+var CFG=window.KG_CONFIG||{};
+var API=CFG.tiendaApiUrl,SITEKEY=CFG.tiendaTurnstileSiteKey;
+if(!API||!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(API)||!SITEKEY||!window.KSTienda||!window.KGForms)return;
+var KS=window.KSTienda,KG=window.KGForms;
+var $=function(id){return document.getElementById(id)};
+var form=$('ksForm');if(!form)return;
+var clp=function(n){return '$'+String(Math.max(0,Math.round(n||0))).replace(/\B(?=(\d{3})+(?!\d))/g,'.')};
+var comunas=[],precio=0,opcion=null,opciones=[],claveCotizada='',enviando=false,ts={id:null,token:'',fallo:false};
+
+/* ---------- Llamadas a la API ---------- */
+function conTiempo(p,ms){var t;return Promise.race([p,new Promise(function(_,rej){t=setTimeout(function(){rej(new Error('timeout'))},ms)})]).finally(function(){clearTimeout(t)})}
+function apiPost(body){
+  return conTiempo(fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow',credentials:'omit',cache:'no-store'}).then(function(r){return r.json()}),45000);
+}
+function apiInfo(){return conTiempo(fetch(API+'?accion=info',{redirect:'follow',credentials:'omit'}).then(function(r){return r.json()}),30000)}
+
+/* ---------- Campos nuevos del formulario ---------- */
+function filaDe(id){var el=$(id);return el?el.closest('.ks-2')||el.parentNode:null}
+// Dirección libre, ciudad y país se sustituyen por campos estructurados (comuna del catálogo de PKT1).
+['ksDir','ksCiudad','ksPais'].forEach(function(id){var el=$(id);if(el){el.disabled=true;el.required=false}});
+[filaDe('ksDir'),filaDe('ksCiudad')].forEach(function(f){if(f)f.hidden=true});
+var dirFila=$('ksDir')?$('ksDir').parentNode:null;if(dirFila)dirFila.hidden=true;
+
+var bloque=document.createElement('div');bloque.style.display='contents';
+bloque.innerHTML=
+  '<div><label for="ksRut">RUT *</label><input id="ksRut" name="rut" required autocomplete="off" maxlength="12" placeholder="12.345.678-5"/></div>'+
+  '<div><label for="ksComuna">Comuna *</label><input id="ksComuna" name="comuna" list="ksComunas" required autocomplete="off" placeholder="Escriba y elija su comuna"/><datalist id="ksComunas"></datalist></div>'+
+  '<div class="ks-3"><div><label for="ksCalle">Calle *</label><input id="ksCalle" name="calle" required maxlength="30" autocomplete="address-line1"/></div>'+
+  '<div><label for="ksNum">Número</label><input id="ksNum" name="numero" inputmode="numeric" maxlength="10" placeholder="S/N"/></div>'+
+  '<div><label for="ksDepto">Depto./Of.</label><input id="ksDepto" name="depto" maxlength="20"/></div></div>'+
+  '<div class="ks-envio" id="ksEnvio"><span class="ks-envio-t">Despacho</span>'+
+  '<button type="button" class="ks-btn ghost" id="ksCotizar">Calcular despacho</button>'+
+  '<div class="ks-envio-msg" id="ksEnvioMsg">Indique la comuna y la calle para ver las opciones de despacho y su precio.</div>'+
+  '<div class="ks-opts" id="ksOpts" role="radiogroup" aria-label="Opciones de despacho"></div>'+
+  '<div class="ks-tot-api" id="ksTotApi" hidden></div></div>';
+var ancla=filaDe('ksNotas')||$('ksNotas');
+ancla.parentNode.insertBefore(bloque,ancla);
+
+/* ---------- Datos de la API: precio, stock y comunas ---------- */
+apiInfo().then(function(j){
+  if(!j||!j.ok){msgEnvio('La tienda no está disponible en este momento. Escríbanos a contacto@kronosgroup.cl.',true);$('ksCotizar').disabled=true;return}
+  precio=j.producto.precio;
+  KS.setPrice(precio);
+  KS.setMax(j.producto.maxCantidad);
+  if(j.producto.agotado)KS.agotado();
+  comunas=j.comunas||[];
+  $('ksComunas').innerHTML=comunas.map(function(c){return '<option value="'+etiqueta(c).replace(/"/g,'&quot;')+'"></option>'}).join('');
+}).catch(function(){msgEnvio('No se pudo cargar la lista de comunas. Recargue la página o escriba a contacto@kronosgroup.cl.',true)});
+
+function etiqueta(c){return c[1]+' ('+c[2]+')'}
+function claveComuna(){var v=$('ksComuna').value.trim().toUpperCase();var c=comunas.find(function(x){return etiqueta(x).toUpperCase()===v});return c?String(c[0]):''}
+function msgEnvio(t,err){var m=$('ksEnvioMsg');m.textContent=t||'';m.classList.toggle('err',!!err);m.hidden=!t}
+function claveActual(){return [claveComuna(),KS.qty(),$('ksCalle').value.trim(),$('ksNum').value.replace(/\D/g,'')].join('|')}
+
+function invalidar(){opcion=null;opciones=[];claveCotizada='';$('ksOpts').innerHTML='';$('ksTotApi').hidden=true}
+['ksComuna','ksCalle','ksNum'].forEach(function(id){$(id).addEventListener('input',function(){if(claveCotizada){invalidar();msgEnvio('Ha cambiado la dirección: vuelva a calcular el despacho.')}})});
+
+/* ---------- Cotización ---------- */
+$('ksCotizar').addEventListener('click',function(){
+  var clave=claveComuna(),btn=this;
+  if(!clave){msgEnvio('Elija su comuna de la lista.',true);$('ksComuna').focus();return}
+  if($('ksCalle').value.trim().length<2){msgEnvio('Indique la calle.',true);$('ksCalle').focus();return}
+  if(!KS.qty()){msgEnvio('El carrito está vacío.',true);return}
+  invalidar();KG.setBusy(btn,true,'Calculando…');msgEnvio('Consultando a los operadores logísticos (puede tardar unos segundos)…');
+  var clavePedida=claveActual();
+  apiPost({accion:'cotizar',claveComuna:clave,cantidad:KS.qty(),calle:$('ksCalle').value,numero:$('ksNum').value})
+  .then(function(j){
+    if(!j.ok){msgEnvio(j.error,true);return}
+    if(j.sinCobertura||!j.opciones.length){msgEnvio('No hay despacho a domicilio disponible para esta comuna. Escríbanos a contacto@kronosgroup.cl y buscaremos una alternativa.',true);return}
+    opciones=j.opciones;claveCotizada=clavePedida;
+    msgEnvio('Elija una opción de despacho:');
+    $('ksOpts').innerHTML=opciones.map(function(o,i){
+      var f=o.fechaEntrega?' · llegada estimada '+o.fechaEntrega.split('-').reverse().join('/'):'';
+      return '<label class="ks-opt-row"><input type="radio" name="ksOpcion" value="'+i+'"/><span><b>'+clp(o.precio)+'</b> · '+esc(o.alianza)+' — '+esc(o.servicio)+
+        '<small>'+o.dias+(o.dias===1?' día hábil':' días hábiles')+f+' · IVA incluido</small></span></label>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('input[name=ksOpcion]'),function(r){
+      r.addEventListener('change',function(){opcion=opciones[+r.value];totales()});
+    });
+  })
+  .catch(function(){msgEnvio('No se pudo calcular el despacho. Inténtelo de nuevo en unos minutos.',true)})
+  .finally(function(){KG.setBusy(btn,false)});
+});
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function totales(){
+  var t=$('ksTotApi');if(!opcion){t.hidden=true;return}
+  var prod=precio*KS.qty();
+  t.innerHTML='<div><span>Productos (IVA incluido)</span><span>'+clp(prod)+'</span></div>'+
+    '<div><span>Despacho (IVA incluido)</span><span>'+clp(opcion.precio)+'</span></div>'+
+    '<div class="ks-t"><span>Total a pagar</span><span>'+clp(prod+opcion.precio)+'</span></div>';
+  t.hidden=false;
+}
+
+/* ---------- Turnstile (antispam) ---------- */
+function montarTurnstile(){
+  if(ts.id!==null||ts.cargando)return;ts.cargando=true;
+  var caja=document.createElement('div');caja.className='kg-turnstile';
+  var boton=$('ksSend');boton.parentNode.insertBefore(caja,boton);
+  var sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';sc.async=true;
+  sc.onload=function(){ts.id=window.turnstile.render(caja,{sitekey:SITEKEY,appearance:'interaction-only',theme:'light',language:'es',
+    callback:function(t){ts.token=t;ts.fallo=false},'expired-callback':function(){ts.token=''},'error-callback':function(){ts.token='';ts.fallo=true}})};
+  sc.onerror=function(){ts.fallo=true};document.head.appendChild(sc);
+}
+form.addEventListener('focusin',montarTurnstile,{once:true});
+function tokenTurnstile(){
+  return new Promise(function(res,rej){var n=0;(function esperar(){
+    if(ts.token)return res(ts.token);if(ts.fallo||n++>200)return rej(new Error('captcha'));setTimeout(esperar,100)})()});
+}
+
+/* ---------- RUT ---------- */
+function rutValido(rut){
+  var r=String(rut||'').replace(/[^0-9kK]/g,'').toUpperCase();if(r.length<2)return false;
+  var cuerpo=r.slice(0,-1),dv=r.slice(-1),suma=0,mul=2;
+  for(var i=cuerpo.length-1;i>=0;i--){suma+=Number(cuerpo[i])*mul;mul=mul===7?2:mul+1}
+  var res=11-(suma%11);return dv===(res===11?'0':res===10?'K':String(res));
+}
+
+/* ---------- Envío del pedido (lo llama el manejador original tras validar) ---------- */
+window.KSApi={activo:true,enviar:function(form,errBox){
+  if(enviando)return;
+  function error(t){errBox.textContent=t;errBox.classList.add('on');try{errBox.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
+  if(!rutValido($('ksRut').value))return error('El RUT no es válido. Revise el número y el dígito verificador.');
+  if(!claveComuna())return error('Elija su comuna de la lista.');
+  if(!opcion||claveCotizada!==claveActual())return error('Calcule el despacho y elija una opción antes de enviar el pedido.');
+  var rc=KG.rateCheck();if(!rc.ok)return error(rc.msg);
+  var v=function(n,o){return KG.clean(form.elements[n].value,o)};
+  var ref=KG.refId('KG'),email=v('email',{max:254}),btn=$('ksSend');
+  enviando=true;KG.setBusy(btn,true,'Enviando pedido…');
+  tokenTurnstile().then(function(token){
+    return apiPost({accion:'pedido',ref:ref,token:token,
+      cliente:{nombre:v('nombre',{max:60}),apellidos:v('apellidos',{max:80}),rut:v('rut',{max:15}),email:email,telefono:v('telefono',{max:25})},
+      envio:{claveComuna:claveComuna(),calle:v('calle',{max:30}),numero:v('numero',{max:10}),depto:v('depto',{max:20}),obs:v('comentarios',{multiline:true,max:120})},
+      cantidad:KS.qty(),invocationid:opcion.invocationid,acepta:true,mkt:$('ksMkt').checked,
+      terms:KG.TERMS_V,priv:KG.PRIV_V,stamp:KG.chileStamp()});
+  }).then(function(j){
+    if(!j.ok){
+      if(j.code==='cotizacion'||j.code==='stock'){invalidar();msgEnvio('Vuelva a calcular el despacho.',true)}
+      return error(j.error);
+    }
+    KG.rateMark();KS.clear();form.reset();invalidar();msgEnvio('Indique la comuna y la calle para ver las opciones de despacho y su precio.');
+    $('ksRef').textContent=j.id+' · '+j.ref;$('ksDoneMail').textContent=email;
+    var ps=document.querySelectorAll('#ksDone .ks-done p');
+    if(ps[1])ps[1].innerHTML='Total a pagar: <strong>'+clp(j.total)+'</strong> (productos '+clp(j.totalProductos)+' + despacho '+clp(j.envio)+', IVA incluido). Hemos enviado a <strong>'+esc(email)+'</strong> los datos para realizar la transferencia.';
+    if(ps[2])ps[2].innerHTML='Su producto queda <strong>reservado hasta el '+esc(j.reservaHasta)+'</strong>. Si para entonces no hemos recibido el pago, el pedido se cancelará automáticamente.';
+    KS.show('done');
+    $('ksTitle').textContent='Pedido recibido';
+  }).catch(function(e){
+    error(e&&e.message==='captcha'?'No se pudo verificar que no es un robot. Recargue la página e inténtelo de nuevo.':'No se pudo enviar el pedido. Revise su conexión e inténtelo de nuevo; si el problema continúa, escriba a contacto@kronosgroup.cl.');
+  }).finally(function(){
+    enviando=false;KG.setBusy(btn,false);ts.token='';try{if(window.turnstile&&ts.id!==null)window.turnstile.reset(ts.id)}catch(e){}
+  });
+}};
 })();
 </script>
 
