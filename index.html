@@ -9313,7 +9313,7 @@ body.ks-lock{overflow:hidden}
 <p>Los valores del catálogo privado y de los documentos de cotización se expresan en pesos chilenos (CLP) como valor neto unitario, al que se adiciona el Impuesto al Valor Agregado (IVA 19 %). Toda cotización tiene una vigencia estándar de 15 días corridos desde su emisión. La orden de compra se entiende confirmada una vez verificada la disponibilidad de stock, emitida la factura electrónica correspondiente y recibido el comprobante de pago o aprobada la línea de crédito comercial acordada.</p>
 
 <h2>4. Despacho y entrega</h2>
-<p data-kg-flujo="api" hidden="">En la Tienda, el despacho se realiza a domicilio a través del operador logístico PKT1 Chile y de la empresa de transporte correspondiente a la opción que elija el cliente. El envío se prepara una vez confirmado el pago, y el plazo de entrega que se muestra es el estimado por el transportista, en días hábiles, contado desde la entrega del paquete al transportista. Para el despacho se comunican a PKT1 y al transportista el nombre, el teléfono, el correo y la dirección de entrega del cliente.</p>
+<p data-kg-flujo="api" hidden="">En la Tienda, el despacho se realiza a domicilio a través del operador logístico PKT1 Chile y de la empresa de transporte correspondiente a la opción que elija el cliente. El pedido se entrega al transportista a más tardar el día hábil siguiente a la confirmación del pago, y el plazo de entrega que se muestra es el estimado por el transportista, en días hábiles, contado desde ese momento. Para el despacho se comunican a PKT1 y al transportista el nombre, el teléfono, el correo y la dirección de entrega del cliente.</p>
 <p>KRONOS GROUP despacha a todo el territorio nacional mediante operadores logísticos especializados. El costo de despacho y el plazo estimado de entrega, con indicación de si se computan en días hábiles o corridos, se informan por escrito, desglosados del precio del producto, antes de la aceptación de las condiciones y de cualquier cobro. Para consultar el estado del envío o reclamar por retrasos, el cliente puede escribir a <a href="mailto:contacto@kronosgroup.cl">contacto@kronosgroup.cl</a> indicando su número de referencia. Para los productos que requieran control térmico o condiciones especiales de almacenamiento, el embalaje técnico procura la estabilidad del producto durante el tránsito.</p>
 <p>Al recibir el pedido se recomienda verificar la integridad del embalaje y de los sellos de seguridad e informar cualquier anomalía a la brevedad, idealmente dentro de las 24 horas siguientes a la recepción. Este aviso no limita los derechos que la ley reconoce al consumidor.</p>
 
@@ -10488,11 +10488,10 @@ $('ksCotizar').addEventListener('click',function(){
     if(!j.ok){msgEnvio(j.error,true);return}
     if(j.sinCobertura||!j.opciones.length){msgEnvio('No hay despacho a domicilio disponible para esta comuna. Escríbanos a contacto@kronosgroup.cl y buscaremos una alternativa.',true);return}
     opciones=j.opciones;claveCotizada=clavePedida;
-    msgEnvio('Elija una opción de despacho:');
+    msgEnvio('Elija una opción de despacho. Despachamos el día hábil siguiente a la confirmación del pago; el plazo de cada opción cuenta desde el despacho.');
     $('ksOpts').innerHTML=opciones.map(function(o,i){
-      var f=o.fechaEntrega?' · llegada estimada '+o.fechaEntrega.split('-').reverse().join('/'):'';
       return '<label class="ks-opt-row"><input type="radio" name="ksOpcion" value="'+i+'"/><span><b>'+clp(o.precio)+'</b> · '+esc(o.alianza)+' — '+esc(o.servicio)+
-        '<small>'+o.dias+(o.dias===1?' día hábil':' días hábiles')+f+' · IVA incluido</small></span></label>';
+        '<small>'+o.dias+(o.dias===1?' día hábil':' días hábiles')+' desde el despacho · IVA incluido</small></span></label>';
     }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('input[name=ksOpcion]'),function(r){
       r.addEventListener('change',function(){opcion=opciones[+r.value];totales()});
