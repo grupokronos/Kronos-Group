@@ -10405,6 +10405,14 @@ renderPrices();render();
 .ks-envio-msg{font-size:12.5px;line-height:1.5;color:#5a6a80}
 .ks-envio-msg.err{color:#b3361b}
 .ks-3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}
+.ks-combo{position:relative}
+.ks-combo-list{position:absolute;left:0;right:0;top:100%;z-index:60;margin:2px 0 0;padding:4px 0;list-style:none;background:#fff;border:1px solid #c9d2de;box-shadow:0 8px 24px rgba(7,27,58,.12);max-height:280px;overflow-y:auto}
+.ks-combo-list[hidden]{display:none}
+.ks-combo-list li{padding:9px 12px;cursor:pointer;font-size:14px;line-height:1.3;color:#071b3a;letter-spacing:0;text-transform:none}
+.ks-combo-list li small{display:block;font-size:12px;color:#5a6a80;margin-top:1px}
+.ks-combo-list li[aria-selected="true"],.ks-combo-list li:hover{background:#f2efe9}
+.ks-combo-list li.ks-combo-vacio{cursor:default;color:#5a6a80;background:none}
+.ks-combo-list mark{background:none;color:inherit;font-weight:700}
 @media(max-width:820px){.ks-3{grid-template-columns:1fr 1fr}.ks-3>div:first-child{grid-column:1/-1}}
 </style>
 <script id="kronos-tienda-api-js">
@@ -10443,7 +10451,7 @@ var dirFila=$('ksDir')?$('ksDir').parentNode:null;if(dirFila)dirFila.hidden=true
 var bloque=document.createElement('div');bloque.style.display='contents';
 bloque.innerHTML=
   '<div><label for="ksRut">RUT *</label><input id="ksRut" name="rut" required autocomplete="off" maxlength="12" placeholder="12.345.678-5"/></div>'+
-  '<div><label for="ksComuna">Comuna *</label><input id="ksComuna" name="comuna" list="ksComunas" required autocomplete="off" placeholder="Escriba y elija su comuna"/><datalist id="ksComunas"></datalist></div>'+
+  '<div class="ks-combo"><label for="ksComuna">Comuna *</label><input id="ksComuna" name="comuna" required autocomplete="off" spellcheck="false" placeholder="Escriba su comuna, p. ej. Providencia" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ksComunaLista"/><ul class="ks-combo-list" id="ksComunaLista" role="listbox" hidden></ul></div>'+
   '<div class="ks-3"><div><label for="ksCalle">Calle *</label><input id="ksCalle" name="calle" required maxlength="30" autocomplete="address-line1"/></div>'+
   '<div><label for="ksNum">Número</label><input id="ksNum" name="numero" inputmode="numeric" maxlength="10" placeholder="S/N"/></div>'+
   '<div><label for="ksDepto">Depto./Of.</label><input id="ksDepto" name="depto" maxlength="20"/></div></div>'+
@@ -10463,12 +10471,68 @@ apiInfo().then(function(j){
   KS.setPrice(precio);
   KS.setMax(j.producto.maxCantidad);
   if(j.producto.agotado)KS.agotado();
-  comunas=j.comunas||[];
-  $('ksComunas').innerHTML=comunas.map(function(c){return '<option value="'+etiqueta(c).replace(/"/g,'&quot;')+'"></option>'}).join('');
+  prepararComunas(j.comunas||[]);
 }).catch(function(){msgEnvio('No se pudo cargar la lista de comunas. Recargue la página o escriba a contacto@kronosgroup.cl.',true)});
 
-function etiqueta(c){return c[1]+' ('+c[2]+')'}
-function claveComuna(){var v=$('ksComuna').value.trim().toUpperCase();var c=comunas.find(function(x){return etiqueta(x).toUpperCase()===v});return c?String(c[0]):''}
+/* ---------- Buscador de comunas ----------
+   PKT1 da los nombres en mayúsculas y sin tildes. Se muestran bien escritos, se busca
+   sin distinguir mayúsculas, tildes ni ñ, por el nombre de la comuna (no por la región)
+   y primero lo que empieza igual: "santiago" da Santiago antes que las 52 comunas de la RM. */
+var NOMBRES={ALHUE:'Alhué','ALTO BIOBIO':'Alto Biobío',ANTARTICA:'Antártica',AYSEN:'Aysén',CAMINA:'Camiña',CANETE:'Cañete',CHAITEN:'Chaitén',CHANARAL:'Chañaral',CHEPICA:'Chépica',CHILLAN:'Chillán','CHILLAN VIEJO':'Chillán Viejo',COCHAMO:'Cochamó',COLBUN:'Colbún',COMBARBALA:'Combarbalá',CONCEPCION:'Concepción',CONCHALI:'Conchalí',CONCON:'Concón',CONSTITUCION:'Constitución',COPIAPO:'Copiapó',CURACAUTIN:'Curacautín',CURACAVI:'Curacaví','CURACO DE VELEZ':'Curaco de Vélez',CURICO:'Curicó',DONIHUE:'Doñihue','ESTACION CENTRAL':'Estación Central',FUTALEUFU:'Futaleufú',HUALAIHUE:'Hualaihué',HUALANE:'Hualañé',HUALPEN:'Hualpén','JUAN FERNANDEZ':'Juan Fernández','LA UNION':'La Unión',LICANTEN:'Licantén',LONGAVI:'Longaví','LOS ALAMOS':'Los Álamos','LOS ANGELES':'Los Ángeles',MACHALI:'Machalí',MAFIL:'Máfil',MAIPU:'Maipú','MARIA ELENA':'María Elena','MARIA PINTO':'María Pinto',MAULLIN:'Maullín',MULCHEN:'Mulchén',NIQUEN:'Ñiquén',NUNOA:'Ñuñoa',OLMUE:'Olmué',PENAFLOR:'Peñaflor',PENALOLEN:'Peñalolén',PITRUFQUEN:'Pitrufquén',PUCHUNCAVI:'Puchuncaví',PUCON:'Pucón',PUQUELDON:'Puqueldón',PUREN:'Purén',QUEILEN:'Queilén',QUELLON:'Quellón',QUILLON:'Quillón',QUILPUE:'Quilpué',RANQUIL:'Ránquil',REQUINOA:'Requínoa','RIO BUENO':'Río Bueno','RIO CLARO':'Río Claro','RIO HURTADO':'Río Hurtado','RIO IBANEZ':'Río Ibáñez','RIO NEGRO':'Río Negro','SAN FABIAN':'San Fabián','SAN JOAQUIN':'San Joaquín','SAN JOSE DE MAIPO':'San José de Maipo','SAN NICOLAS':'San Nicolás','SAN RAMON':'San Ramón','SANTA BARBARA':'Santa Bárbara','SANTA MARIA':'Santa María',TIRUA:'Tirúa',TOLTEN:'Toltén',TOME:'Tomé',TRAIGUEN:'Traiguén',VALPARAISO:'Valparaíso',VICHUQUEN:'Vichuquén',VICUNA:'Vicuña',VILCUN:'Vilcún','VINA DEL MAR':'Viña del Mar'};
+var OTROS_NOMBRES={SANTIAGO:'SANTIAGO CENTRO',CALERA:'LA CALERA',NATALES:'PUERTO NATALES',TILTIL:'TIL TIL',LLAILLAY:'LLAY LLAY','ISLA DE PASCUA':'RAPA NUI',PAIGUANO:'PAIHUANO',COYHAIQUE:'COIHAIQUE',AYSEN:'PUERTO AYSEN','SAN VICENTE':'SAN VICENTE DE TAGUA TAGUA',CHOLCHOL:'CHOL CHOL',MARCHIHUE:'MARCHIGUE'};
+var REGIONES={'REGION METROPOLITANA DE SANTIAGO':'Región Metropolitana','LIBERTADOR GENERAL BERNARDO OHIGGINS':'Región de O’Higgins','BIO BIO':'Región del Biobío','LA ARAUCANIA':'Región de La Araucanía','NUBLE':'Región de Ñuble','LOS RIOS':'Región de Los Ríos','MAGALLANES Y DE LA ANTARTICA CHILENA':'Región de Magallanes','AYSEN':'Región de Aysén','TARAPACA':'Región de Tarapacá','MAULE':'Región del Maule','VALPARAISO':'Región de Valparaíso'};
+function normal(t){return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim()}
+function titulo(t){return t.toLowerCase().replace(/(^|\s)(\S)/g,function(m,a,b){return a+b.toUpperCase()}).replace(/ (De|Del|Y) /g,function(m){return m.toLowerCase()}).replace(/ de (La|Las|Los) /g,function(m){return m.toLowerCase()})}
+function prepararComunas(lista){
+  comunas=lista.map(function(c){
+    var n=String(c[1]),r=String(c[2]);
+    return {clave:String(c[0]),nombre:NOMBRES[n]||titulo(n),region:REGIONES[r]||('Región de '+titulo(r)),
+      buscar:[normal(n)].concat(OTROS_NOMBRES[n]?[OTROS_NOMBRES[n]]:[])};
+  });
+}
+function comunaPorTexto(t){var q=normal(t);if(!q)return null;
+  var c=comunas.filter(function(x){return x.buscar.indexOf(q)>=0});return c.length===1?c[0]:null}
+function buscarComunas(t){var q=normal(t);if(!q)return [];
+  return comunas.map(function(c){var best=9;
+    c.buscar.forEach(function(k){var p=k===q?0:k.indexOf(q)===0?1:(' '+k).indexOf(' '+q)>=0?2:k.indexOf(q)>=0?3:9;if(p<best)best=p});
+    return {c:c,p:best};
+  }).filter(function(x){return x.p<9}).sort(function(a,b){return a.p-b.p||a.c.nombre.localeCompare(b.c.nombre,'es')}).slice(0,8).map(function(x){return x.c});
+}
+var comunaSel=null,comboItems=[],comboActivo=-1;
+function claveComuna(){var v=$('ksComuna').value;
+  if(comunaSel&&v===comunaSel.nombre)return comunaSel.clave;
+  var c=comunaPorTexto(v);return c?c.clave:''}
+(function(){
+  var inp=$('ksComuna'),lst=$('ksComunaLista');
+  function cerrar(){lst.hidden=true;inp.setAttribute('aria-expanded','false');inp.removeAttribute('aria-activedescendant');comboActivo=-1}
+  function resaltar(nombre,q){var n=normal(nombre),i=n.indexOf(q);if(!q||i<0||n.length!==nombre.length)return esc(nombre);
+    return esc(nombre.slice(0,i))+'<mark>'+esc(nombre.slice(i,i+q.length))+'</mark>'+esc(nombre.slice(i+q.length))}
+  function marcar(){Array.prototype.forEach.call(lst.querySelectorAll('[role=option]'),function(li,i){li.setAttribute('aria-selected',String(i===comboActivo));if(i===comboActivo&&li.scrollIntoView)li.scrollIntoView({block:'nearest'})});
+    if(comboActivo>=0)inp.setAttribute('aria-activedescendant','ksCom'+comboActivo);else inp.removeAttribute('aria-activedescendant')}
+  function pintar(){
+    var q=normal(inp.value);if(!q){cerrar();return}
+    comboItems=buscarComunas(inp.value);comboActivo=comboItems.length?0:-1;
+    lst.innerHTML=comboItems.length?comboItems.map(function(c,i){
+      return '<li role="option" id="ksCom'+i+'" data-i="'+i+'" aria-selected="false">'+resaltar(c.nombre,q)+'<small>'+esc(c.region)+'</small></li>'}).join('')
+      :(comunas.length?'<li class="ks-combo-vacio">No encontramos esa comuna. Revise cómo está escrita.</li>':'<li class="ks-combo-vacio">Cargando comunas…</li>');
+    lst.hidden=false;inp.setAttribute('aria-expanded','true');marcar();
+  }
+  function elegir(c){comunaSel=c;inp.value=c.nombre;cerrar();inp.dispatchEvent(new Event('input',{bubbles:true}));var s=$('ksCalle');if(s&&!s.value)s.focus()}
+  inp.addEventListener('input',function(){if(comunaSel&&inp.value!==comunaSel.nombre)comunaSel=null;if(!comunaSel)pintar()});
+  inp.addEventListener('focus',function(){if(inp.value&&!comunaSel)pintar()});
+  inp.addEventListener('keydown',function(e){
+    if(lst.hidden&&(e.key==='ArrowDown'||e.key==='ArrowUp')){pintar();e.preventDefault();return}
+    if(lst.hidden)return;
+    if(e.key==='ArrowDown'){comboActivo=Math.min(comboActivo+1,comboItems.length-1);marcar();e.preventDefault()}
+    else if(e.key==='ArrowUp'){comboActivo=Math.max(comboActivo-1,0);marcar();e.preventDefault()}
+    else if(e.key==='Enter'){if(comboActivo>=0){elegir(comboItems[comboActivo]);e.preventDefault()}}
+    else if(e.key==='Escape'){cerrar()}
+    else if(e.key==='Tab'&&comboItems.length===1){elegir(comboItems[0])}
+  });
+  lst.addEventListener('mousedown',function(e){e.preventDefault();var li=e.target.closest('[data-i]');if(li)elegir(comboItems[Number(li.getAttribute('data-i'))])});
+  inp.addEventListener('blur',function(){var c=!comunaSel&&comunaPorTexto(inp.value);if(c){comunaSel=c;inp.value=c.nombre}cerrar()});
+  form.addEventListener('reset',function(){comunaSel=null;cerrar()});
+})();
 function msgEnvio(t,err){var m=$('ksEnvioMsg');m.textContent=t||'';m.classList.toggle('err',!!err);m.hidden=!t}
 function claveActual(){return [claveComuna(),KS.qty(),$('ksCalle').value.trim(),$('ksNum').value.replace(/\D/g,'')].join('|')}
 
