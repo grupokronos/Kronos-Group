@@ -9888,6 +9888,7 @@ window.KG_CONFIG={workerUrl:"",turnstileSiteKey:"",
      - kronosgroup.cl ............................ PROD (hoja real, PKT1 real). Vacío = flujo actual por FormSubmit.
      - localhost / 127.0.0.1 / *.pages.dev ...... DEV (hoja de pruebas, PKT1 de pruebas, Turnstile de prueba).
      - cualquier otro sitio ....................... nada: flujo actual por FormSubmit.
+     - localhost/127.0.0.1 con ?entorno=prod .... PROD (solo para probar la tienda real antes de publicarla).
      Así pasar de la rama dev a main no exige tocar esta configuración. */
   tienda:{
     PROD:{apiUrl:"",turnstileSiteKey:""},
@@ -9896,13 +9897,18 @@ window.KG_CONFIG={workerUrl:"",turnstileSiteKey:"",
   }};
 (function(c){
   var h=(location.hostname||'').toLowerCase();
-  var ent=/(^|\.)kronosgroup\.cl$/.test(h)?'PROD':(h==='localhost'||h==='127.0.0.1'||/\.pages\.dev$/.test(h))?'DEV':'';
+  var local=h==='localhost'||h==='127.0.0.1';
+  var ent=/(^|\.)kronosgroup\.cl$/.test(h)?'PROD':(local||/\.pages\.dev$/.test(h))?'DEV':'';
+  /* Solo en el ordenador local: ?entorno=prod usa la tienda REAL (pruebas de la fase 3 antes de publicar) */
+  if(local&&/[?&]entorno=prod(&|$)/i.test(location.search))ent='PROD';
   var t=(ent&&c.tienda&&c.tienda[ent])||{};
   c.tiendaEntorno=ent;c.tiendaApiUrl=t.apiUrl||'';c.tiendaTurnstileSiteKey=t.turnstileSiteKey||'';
-  /* Aviso visible en DEV para no confundir la copia de pruebas con la web real */
-  if(ent==='DEV'&&c.tiendaApiUrl)document.addEventListener('DOMContentLoaded',function(){
-    var d=document.createElement('div');d.textContent='Entorno de PRUEBAS · hoja DEV · PKT1 de pruebas: ningún pedido es real';
-    d.setAttribute('style','position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b3361b;color:#fff;font:600 12px/1.2 system-ui,sans-serif;text-align:center;padding:6px 10px;letter-spacing:.03em;pointer-events:none');
+  /* Franja de aviso fuera de kronosgroup.cl, para no confundir la copia con la web real */
+  var aviso=!c.tiendaApiUrl?'':ent==='DEV'?['Entorno de PRUEBAS · hoja DEV · PKT1 de pruebas: ningún pedido es real','#b3361b']:
+    local?['PRODUCCIÓN desde este ordenador · hoja real · PKT1 real: los pedidos SON REALES','#6b2fa3']:'';
+  if(aviso)document.addEventListener('DOMContentLoaded',function(){
+    var d=document.createElement('div');d.textContent=aviso[0];
+    d.setAttribute('style','position:fixed;left:0;right:0;bottom:0;z-index:99999;background:'+aviso[1]+';color:#fff;font:600 12px/1.2 system-ui,sans-serif;text-align:center;padding:6px 10px;letter-spacing:.03em;pointer-events:none');
     document.body.appendChild(d);
   });
 })(window.KG_CONFIG);
