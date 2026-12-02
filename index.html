@@ -9884,8 +9884,28 @@ setTimeout(()=>{
 /* ACTIVACIÓN DEL BACKEND PROPIO: pega aquí la URL de tu Worker y la clave PÚBLICA (site key) de Turnstile.
    Con ambos campos vacíos la web usa FormSubmit como respaldo. */
 window.KG_CONFIG={workerUrl:"",turnstileSiteKey:"",
-  /* Tienda con pedidos en la hoja + despacho PKT1. Vacío = flujo actual por FormSubmit. */
-  tiendaApiUrl:"",tiendaTurnstileSiteKey:""};
+  /* Tienda con pedidos en la hoja + despacho PKT1. La web elige sola el entorno según dónde se abra:
+     - kronosgroup.cl ............................ PROD (hoja real, PKT1 real). Vacío = flujo actual por FormSubmit.
+     - localhost / 127.0.0.1 / *.pages.dev ...... DEV (hoja de pruebas, PKT1 de pruebas, Turnstile de prueba).
+     - cualquier otro sitio ....................... nada: flujo actual por FormSubmit.
+     Así pasar de la rama dev a main no exige tocar esta configuración. */
+  tienda:{
+    PROD:{apiUrl:"",turnstileSiteKey:""},
+    DEV:{apiUrl:"https://script.google.com/macros/s/AKfycbzLrHUeTlgz-xt4414CX9c6LsQAqslcWt0nBV12JnzP3hJOIub1pg6IWdK6JkHn3Nkl/exec",
+         turnstileSiteKey:"1x00000000000000000000AA"} /* clave de prueba oficial de Cloudflare */
+  }};
+(function(c){
+  var h=(location.hostname||'').toLowerCase();
+  var ent=/(^|\.)kronosgroup\.cl$/.test(h)?'PROD':(h==='localhost'||h==='127.0.0.1'||/\.pages\.dev$/.test(h))?'DEV':'';
+  var t=(ent&&c.tienda&&c.tienda[ent])||{};
+  c.tiendaEntorno=ent;c.tiendaApiUrl=t.apiUrl||'';c.tiendaTurnstileSiteKey=t.turnstileSiteKey||'';
+  /* Aviso visible en DEV para no confundir la copia de pruebas con la web real */
+  if(ent==='DEV'&&c.tiendaApiUrl)document.addEventListener('DOMContentLoaded',function(){
+    var d=document.createElement('div');d.textContent='Entorno de PRUEBAS · hoja DEV · PKT1 de pruebas: ningún pedido es real';
+    d.setAttribute('style','position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b3361b;color:#fff;font:600 12px/1.2 system-ui,sans-serif;text-align:center;padding:6px 10px;letter-spacing:.03em;pointer-events:none');
+    document.body.appendChild(d);
+  });
+})(window.KG_CONFIG);
 </script>
 <style id="kronos-forms-css">
 .sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -10367,8 +10387,8 @@ renderPrices();render();
 /* TIENDA · checkout con despacho PKT1 y pedido en la hoja (solo si KG_CONFIG.tiendaApiUrl está definido) */
 .ks-envio{display:grid;gap:10px;border:1px solid #e4dfd6;background:#f7f5f1;padding:12px 13px}
 .ks-envio-t{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#677486}
-.ks-envio-pkt1{font-size:11.5px;color:#677486;text-align:right;border-top:1px solid #e4dfd6;padding-top:8px}
-.ks-envio-pkt1 strong{color:#071b3a;font-weight:600;letter-spacing:.04em}
+.ks-envio-pkt1{display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:11.5px;color:#677486;border-top:1px solid #e4dfd6;padding-top:8px}
+.ks-envio-pkt1 img{display:block;height:28px;width:auto;border-radius:3px}
 .ks-opts{display:grid;gap:8px}
 .ks-form label.ks-opt-row{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid #c9d2de;padding:10px 12px;cursor:pointer;font-size:14px;letter-spacing:0;text-transform:none;color:#071b3a;margin:0}
 .ks-form .ks-opt-row input{width:auto;margin:3px 0 0}
@@ -10426,7 +10446,7 @@ bloque.innerHTML=
   '<div class="ks-envio-msg" id="ksEnvioMsg">Indique la comuna y la calle para ver las opciones de despacho y su precio.</div>'+
   '<div class="ks-opts" id="ksOpts" role="radiogroup" aria-label="Opciones de despacho"></div>'+
   '<div class="ks-tot-api" id="ksTotApi" hidden></div>'+
-  '<div class="ks-envio-pkt1">Despacho en colaboración con <strong>PKT1</strong></div></div>';
+  '<div class="ks-envio-pkt1"><span>Despacho en colaboración con</span><img src="img/pkt1.jpg" alt="PKT1 centro de envíos" width="53" height="28" loading="lazy" decoding="async"/></div></div>';
 var ancla=filaDe('ksNotas')||$('ksNotas');
 ancla.parentNode.insertBefore(bloque,ancla);
 
