@@ -10367,6 +10367,8 @@ renderPrices();render();
 /* TIENDA · checkout con despacho PKT1 y pedido en la hoja (solo si KG_CONFIG.tiendaApiUrl está definido) */
 .ks-envio{display:grid;gap:10px;border:1px solid #e4dfd6;background:#f7f5f1;padding:12px 13px}
 .ks-envio-t{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#677486}
+.ks-envio-pkt1{font-size:11.5px;color:#677486;text-align:right;border-top:1px solid #e4dfd6;padding-top:8px}
+.ks-envio-pkt1 strong{color:#071b3a;font-weight:600;letter-spacing:.04em}
 .ks-opts{display:grid;gap:8px}
 .ks-form label.ks-opt-row{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid #c9d2de;padding:10px 12px;cursor:pointer;font-size:14px;letter-spacing:0;text-transform:none;color:#071b3a;margin:0}
 .ks-form .ks-opt-row input{width:auto;margin:3px 0 0}
@@ -10423,7 +10425,8 @@ bloque.innerHTML=
   '<button type="button" class="ks-btn ghost" id="ksCotizar">Calcular despacho</button>'+
   '<div class="ks-envio-msg" id="ksEnvioMsg">Indique la comuna y la calle para ver las opciones de despacho y su precio.</div>'+
   '<div class="ks-opts" id="ksOpts" role="radiogroup" aria-label="Opciones de despacho"></div>'+
-  '<div class="ks-tot-api" id="ksTotApi" hidden></div></div>';
+  '<div class="ks-tot-api" id="ksTotApi" hidden></div>'+
+  '<div class="ks-envio-pkt1">Despacho en colaboración con <strong>PKT1</strong></div></div>';
 var ancla=filaDe('ksNotas')||$('ksNotas');
 ancla.parentNode.insertBefore(bloque,ancla);
 
