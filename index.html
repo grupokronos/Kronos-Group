@@ -10616,6 +10616,10 @@ function claveActual(){return [claveComuna(),KS.qty(),$('ksCalle').value.trim(),
 document.addEventListener('ks:cambio',function(){if(claveCotizada&&claveCotizada!==claveActual()){invalidar();msgEnvio('Ha cambiado la cantidad: vuelva a calcular el despacho.')}});
 function invalidar(){var habia=!!opcion;opcion=null;opciones=[];claveCotizada='';$('ksOpts').innerHTML='';$('ksTotApi').hidden=true;if(habia)KS.setDespacho(null)}
 ['ksComuna','ksCalle','ksNum'].forEach(function(id){$(id).addEventListener('input',function(){if(claveCotizada){invalidar();msgEnvio('Ha cambiado la dirección: vuelva a calcular el despacho.')}})});
+/* Los avisos de calle y de RUT se retiran en cuanto el campo se corrige */
+$('ksForm').addEventListener('input',function(ev){var t=ev.target||{},m=$('ksEnvioMsg'),e=$('ksErr');
+  if(t.id==='ksCalle'&&m.classList.contains('err')&&m.textContent==='Indique la calle.'&&t.value.trim().length>=2)msgEnvio('');
+  if(t.id==='ksRut'&&e&&/^El RUT no es v/.test(e.textContent)&&rutValido(t.value)){e.textContent='';e.classList.remove('on')}});
 
 /* ---------- Cotización ---------- */
 $('ksCotizar').addEventListener('click',function(){
