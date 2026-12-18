@@ -9941,6 +9941,8 @@ window.KG_CONFIG={workerUrl:"",turnstileSiteKey:"",
   if(local&&/[?&]entorno=prod(&|$)/i.test(location.search))ent='PROD';
   var t=(ent&&c.tienda&&c.tienda[ent])||{};
   c.tiendaEntorno=ent;c.tiendaApiUrl=t.apiUrl||'';c.tiendaTurnstileSiteKey=t.turnstileSiteKey||'';
+  /* Con la tienda configurada, el formulario de contacto también va a esa API (con Turnstile) y no a FormSubmit */
+  if(c.tiendaApiUrl&&c.tiendaTurnstileSiteKey&&!c.workerUrl){c.workerUrl=c.tiendaApiUrl;c.turnstileSiteKey=c.tiendaTurnstileSiteKey}
   /* Franja de aviso fuera de kronosgroup.cl, para no confundir la copia con la web real */
   var aviso=!c.tiendaApiUrl?'':ent==='DEV'?['Entorno de PRUEBAS · hoja DEV · PKT1 de pruebas: ningún pedido es real','#b3361b']:
     local?['PRODUCCIÓN desde este ordenador · hoja real · PKT1 real: los pedidos SON REALES','#6b2fa3']:'';
@@ -10107,12 +10109,14 @@ function captchaReset(form){
 async function sendWorker(sub,token){
   var c=new AbortController(),t=setTimeout(function(){c.abort()},20000),r,j={};
   try{
-    r=await fetch(CFG.workerUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},sub,{token:token})),signal:c.signal,credentials:'omit',cache:'no-store',referrerPolicy:'strict-origin-when-cross-origin'});
+    /* text/plain: evita la petición previa CORS, que Apps Script no admite. La API de la tienda espera "accion". */
+    r=await fetch(CFG.workerUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({},sub,{token:token,accion:sub.kind==='contact'?'contacto':sub.kind})),redirect:'follow',signal:c.signal,credentials:'omit',cache:'no-store',referrerPolicy:'strict-origin-when-cross-origin'});
     j=await r.json().catch(function(){return {}});
   }catch(e){throw fail(e&&e.name==='AbortError'?'timeout':'network')}
   finally{clearTimeout(t)}
   if(r.ok&&j.ok)return {ok:true};
-  if(r.status===429)throw fail('rate');
+  if(r.status===429||j.code==='rate')throw fail('rate');
+  if(j.code==='captcha')throw fail('captcha');
   if(r.status===403)throw fail('captcha');
   if(r.status>=500)throw fail('server');
   throw fail('rejected');
@@ -10642,7 +10646,7 @@ $('ksCotizar').addEventListener('click',function(){
   if(!KS.qty()){msgEnvio('El carrito está vacío.',true);return}
   invalidar();KG.setBusy(btn,true,'Calculando…');msgEnvio('Consultando a los operadores logísticos (puede tardar unos segundos)…');
   var clavePedida=claveActual();
-  apiPost({accion:'cotizar',claveComuna:clave,cantidad:KS.qty(),calle:$('ksCalle').value,numero:$('ksNum').value})
+  cotizarConSesion({accion:'cotizar',claveComuna:clave,cantidad:KS.qty(),calle:$('ksCalle').value,numero:$('ksNum').value})
   .then(function(j){
     if(!j.ok){msgEnvio(j.error,true);return}
     if(j.sinCobertura||!j.opciones.length){msgEnvio('No hay despacho a domicilio disponible para esta comuna. Escríbanos a contacto@kronosgroup.cl y buscaremos una alternativa.',true);return}
@@ -10657,9 +10661,22 @@ $('ksCotizar').addEventListener('click',function(){
       r.addEventListener('change',function(){opcion=opciones[+r.value];totales();KS.setDespacho({precio:opcion.precio,nombre:opcion.alianza+' — '+opcion.servicio})});
     });
   })
-  .catch(function(){msgEnvio('No se pudo calcular el despacho. Inténtelo de nuevo en unos minutos.',true)})
+  .catch(function(e){msgEnvio(e&&e.message==='captcha'?'No se pudo verificar que no es un robot. Recargue la página e inténtelo de nuevo.':'No se pudo calcular el despacho. Inténtelo de nuevo en unos minutos.',true)})
   .finally(function(){KG.setBusy(btn,false)});
 });
+/* La primera cotización va con un token de Turnstile; la API devuelve una sesión ("ses") de 30 min
+   para las siguientes. Tras usar el token se reinicia el widget para que el pedido lleve uno nuevo. */
+var sesCot='';
+function cotizarConSesion(cuerpo,reintento){
+  var listo;
+  if(sesCot){cuerpo.ses=sesCot;listo=Promise.resolve(cuerpo)}
+  else{montarTurnstile();listo=tokenTurnstile().then(function(t){cuerpo.token=t;delete cuerpo.ses;ts.token='';try{if(window.turnstile&&ts.id!==null)window.turnstile.reset(ts.id)}catch(e){}return cuerpo})}
+  return listo.then(apiPost).then(function(j){
+    if(j&&!j.ok&&j.code==='sesion'&&!reintento){sesCot='';return cotizarConSesion(cuerpo,true)}
+    if(j&&j.ok&&j.ses)sesCot=j.ses;
+    return j;
+  });
+}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function totales(){
   var t=$('ksTotApi');if(!opcion){t.hidden=true;return}
